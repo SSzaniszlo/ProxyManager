@@ -1,0 +1,11 @@
+main: me.sszaniszlo.ProxyManager.Main
+name: ProxyManager
+version: 1
+api-version: 1.26.3
+author: SSzaniszlo
+
+commands:
+  proxy:
+    status:
+    start:
+    stop:
