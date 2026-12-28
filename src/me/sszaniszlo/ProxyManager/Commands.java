@@ -50,7 +50,7 @@ public class Commands implements CommandExecutor {
             commandSender.sendMessage("Proxy already up");
             return;
         }
-        main.startProcess();
+        main.startProxy();
         commandSender.sendMessage("Started proxy.");
     }
 

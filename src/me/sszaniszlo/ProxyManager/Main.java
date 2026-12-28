@@ -17,10 +17,14 @@ public class Main extends JavaPlugin {
     final String USER = "USER";
     final String KEY_PATH = "KEY_PATH";
 
+    final int MAX_FAILED_ATTEMPTS = 3;
+    final int WAIT_TIME = 5;
+
     ProcessBuilder processBuilder;
     Proxy proxy;
 
     private boolean stopped;
+    private int failedAttempts;
 
     @Override
     public void onEnable() {
@@ -28,9 +32,11 @@ public class Main extends JavaPlugin {
         File configFile = new File("proxy.conf");
         proxy = getProxy(configFile);
 
+        failedAttempts = 0;
+
         if (proxy != null) {
             processBuilder.command(proxy.getCommand());
-            startProcess();
+            startProxy();
         } else {
             getLogger().severe("Proxy is null.");
         }
@@ -85,7 +91,7 @@ public class Main extends JavaPlugin {
             }
 
         } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
+            getLogger().severe("Failed to find config file: " + e.getMessage());
         }
 
        if (ip == null || user == null || keyPath == null) return null;
@@ -93,9 +99,16 @@ public class Main extends JavaPlugin {
        return new Proxy(ip, user, keyPath);
     }
 
-    public synchronized void startProcess() {
+    public synchronized void startProxy() {
 
         stopped = false;
+
+        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+            stopped = true;
+            failedAttempts = 0;
+            getLogger().severe("Max attempts reached, will not retry.");
+            return;
+        }
 
         getLogger().info("Attempting to start proxy.");
         try {
@@ -104,7 +117,8 @@ public class Main extends JavaPlugin {
             logErrors(process);
             processBuilder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             proxy.setProcess(process);
-            getLogger().info("Proxy started successfully");
+            CompletableFuture.delayedExecutor(WAIT_TIME, TimeUnit.SECONDS).execute(() -> resetFailedAttempts(process, process.pid()));
+            getLogger().info("Process started.");
         } catch (IOException e) {
             getLogger().severe("Failed to start proxy process, will not retry: " + e.getMessage());
         }
@@ -117,13 +131,22 @@ public class Main extends JavaPlugin {
             return;
         }
 
+        if (exited.exitValue() == 255) failedAttempts++;
+
         getLogger().severe("Process exited with code " + exited.exitValue());
-        CompletableFuture.delayedExecutor(2, TimeUnit.SECONDS).execute(this::startProcess);
+        CompletableFuture.delayedExecutor(2, TimeUnit.SECONDS).execute(this::startProxy);
+    }
+
+    private synchronized void resetFailedAttempts(Process process, long pid) {
+        if (process != null && process.isAlive() && pid == process.pid()) {
+            getLogger().info("Proxy alive after " + WAIT_TIME + "s, reset login attempts.");
+            failedAttempts = 0;
+        }
     }
 
     private void logErrors(Process process) {
         CompletableFuture.runAsync(() -> {
-            try (BufferedReader reader = process.errorReader()) { // Java 17+
+            try (BufferedReader reader = process.errorReader()) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     getLogger().warning("[ssh] " + line);
@@ -138,7 +161,6 @@ public class Main extends JavaPlugin {
         stopped = true;
         proxy.getProcess().destroy();
     }
-
 
 
 }
