@@ -20,14 +20,15 @@ public class Commands implements CommandExecutor {
     public boolean onCommand(@NonNull CommandSender commandSender, @NonNull Command command, @NonNull String s, String @NonNull [] strings) {
 
         if (!s.equalsIgnoreCase("proxy")) return false;
+        if (!commandSender.isOp()) {commandSender.sendMessage(ChatColor.RED + "You do not have permission to use this command."); return true;}
 
-        if (strings.length == 0) {help(commandSender); return false;}
+        if (strings.length == 0) {help(commandSender); return true;}
 
         String argument = strings[0];
-        if (argument.equalsIgnoreCase("help")) {help(commandSender); return false;}
-        if (argument.equalsIgnoreCase("status")) {status(commandSender); return false;}
-        if (argument.equalsIgnoreCase("start")) {start(commandSender); return false;}
-        if (argument.equalsIgnoreCase("stop")) {stop(commandSender); return false;}
+        if (argument.equalsIgnoreCase("help")) {help(commandSender); return true;}
+        if (argument.equalsIgnoreCase("status")) {status(commandSender); return true;}
+        if (argument.equalsIgnoreCase("start")) {start(commandSender); return true;}
+        if (argument.equalsIgnoreCase("stop")) {stop(commandSender); return true;}
 
         return false;
     }

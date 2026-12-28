@@ -6,6 +6,5 @@ author: SSzaniszlo
 
 commands:
   proxy:
-    status:
-    start:
-    stop:
+    usage: /proxy [status | start | stop]
+    description: Control proxy

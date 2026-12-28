@@ -27,8 +27,18 @@ public class Proxy {
     }
 
     public List<String> getCommand() {
-        return Arrays.stream(("ssh -i " + keyPath.toString() + " -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes " +
-                "-o BatchMode=yes -o StrictHostKeyChecking=accept-new -R 0.0.0.0:25565:localhost:25565 " +
-                user +"@" + ip).split(" ")).toList();
+        return List.of(
+            "ssh",
+            "-i",
+            keyPath.toString(),
+            "-N",
+            "-n",
+            "-o", "ServerAliveInterval=30",
+            "-o", "ExitOnForwardFailure=yes",
+            "-o", "BatchMode=yes",
+            "-o", "StrictHostKeyChecking=accept-new",
+            "-R", "0.0.0.0:25565:localhost:25565",
+            user + "@" + ip
+        );
     }
 }
